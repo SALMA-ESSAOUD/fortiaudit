@@ -30,3 +30,5 @@ __pycache__/
 
 # Fixtures de test, ecrites a la main et sans secret : a versionner.
 !tests/fixtures/*.conf
+
+*.egg-info/

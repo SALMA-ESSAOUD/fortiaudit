@@ -1,2 +1,0 @@
-[console_scripts]
-fortiaudit = fortiaudit.cli:main
