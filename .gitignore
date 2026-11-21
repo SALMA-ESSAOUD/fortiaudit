@@ -27,3 +27,6 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
+
+# Fixtures de test, ecrites a la main et sans secret : a versionner.
+!tests/fixtures/*.conf
