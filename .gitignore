@@ -1,0 +1,29 @@
+# Real FortiGate configurations and backups — NEVER commit these here.
+# Real backups live in the private fortiaudit-backups repository,
+# masked with `fortiaudit backup` before they are saved.
+backups/
+*.conf
+*.local.conf
+
+# Secrets and environment
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# LaTeX build artefacts (keep the .tex sources, not the intermediates)
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
