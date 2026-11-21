@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fortiaudit"
+version = "0.1.0"
+description = "Read-only FortiGate backup, compliance audit and documentation"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+fortiaudit = "fortiaudit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
