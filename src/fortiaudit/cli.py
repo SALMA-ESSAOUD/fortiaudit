@@ -4,9 +4,38 @@ Le programme ne modifie jamais le pare-feu : il lit un fichier de
 configuration et produit un rapport.
 """
 import argparse
+import json
 import sys
 
 from fortiaudit.backup import cmd_backup
+from fortiaudit.parser import parse
+
+
+def cmd_parse(args):
+    """Affiche une configuration en JSON (semaine 4).
+
+    `fortiaudit parse <fichier.conf>` lit le fichier et affiche
+    le dictionnaire du parseur en JSON. L'option --json est acceptée
+    pour être explicite : la sortie est du JSON dans les deux cas.
+    En cas d'erreur (fichier introuvable, fichier mal formé),
+    le message est clair et le code de retour est 1.
+    """
+    try:
+        with open(args.config, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        print(f"Erreur : fichier introuvable : {args.config}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"Erreur : le fichier n'est pas du texte UTF-8 : {args.config}")
+        return 1
+    try:
+        cfg = parse(text)
+    except ValueError as e:
+        print(f"Erreur : {args.config} : {e}")
+        return 1
+    print(json.dumps(cfg, indent=2, ensure_ascii=False))
+    return 0
 
 
 def cmd_audit(args):
@@ -38,6 +67,12 @@ def main(argv=None):
     p_backup.add_argument("--repo", default="../fortiaudit-backups",
                           help="Dépôt privé des sauvegardes (défaut : ../fortiaudit-backups).")
     p_backup.set_defaults(func=cmd_backup)
+
+    p_parse = sub.add_parser("parse", help="Afficher une configuration en JSON.")
+    p_parse.add_argument("config", help="Fichier .conf à lire.")
+    p_parse.add_argument("--json", action="store_true",
+                         help="Afficher le résultat en JSON (c'est déjà le cas par défaut).")
+    p_parse.set_defaults(func=cmd_parse)
 
     p_audit = sub.add_parser("audit", help="Auditer une configuration.")
     p_audit.add_argument("config", help="Fichier .conf à auditer.")
