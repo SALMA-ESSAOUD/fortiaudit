@@ -1,0 +1,97 @@
+# Règles d'audit FortiAudit (semaine 5).
+# Chaque règle dit ce qu'elle vérifie, sa gravité, la fonction qui la
+# contrôle (dans audit.py), sa référence et comment la corriger.
+# Ajouter une règle ne demande pas de toucher au moteur : on ajoute
+# une entrée ici et une fonction @check dans audit.py.
+# Références : CIS FortiGate 7.4.x Benchmark v1.0.1 (janvier 2026),
+# numéros exacts du PDF ; FA-001 est une règle ANSSI.
+
+- id: FA-001
+  title: Aucune politique accept avec source, destination et service tous ouverts
+  severity: critical
+  check: any_any_policy
+  reference: ANSSI
+  remediation: "Supprimer ou restreindre la politique : remplacer les adresses 'all' par des objets précis et le service 'ALL' par les services réellement nécessaires."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-002
+  title: Telnet et HTTP non autorisés sur les interfaces
+  severity: high
+  check: no_cleartext_access
+  reference: CIS 2.4.5
+  remediation: "Retirer http et telnet de allowaccess sur l'interface : ne garder que des accès chiffrés (https, ssh)."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-003
+  title: Chaque compte admin a des hôtes de confiance
+  severity: high
+  check: admin_trusthost
+  reference: CIS 2.4.2
+  remediation: "Ajouter un hôte de confiance (trusthost1) au compte admin : seuls les postes connus peuvent se connecter."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-004
+  title: Politique de mots de passe activée, longueur minimale de 14 caractères
+  severity: medium
+  check: password_policy
+  reference: CIS 2.2.1
+  remediation: "Activer la politique de mots de passe (status enable) et mettre la longueur minimale à 14 caractères."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-005
+  title: SNMP v1 et v2c absents (préférer v3)
+  severity: medium
+  check: no_snmp_v1_v2c
+  reference: CIS 2.3.1
+  remediation: "Supprimer la communauté SNMP v1/v2c et n'utiliser que SNMPv3 (utilisateur avec auth-priv)."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-006
+  title: NTP activé
+  severity: medium
+  check: ntp_enabled
+  reference: CIS 2.1.4
+  remediation: "Activer la synchronisation NTP (set ntpsync enable) et vérifier que l'horloge est synchronisée."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-007
+  title: Journaux envoyés à un serveur distant
+  severity: medium
+  check: syslog_remote
+  reference: CIS 7.2.1
+  remediation: "Activer l'envoi des journaux vers un serveur Syslog distant (status enable et adresse du serveur)."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-008
+  title: Délai d'inactivité administrateur raisonnable
+  severity: low
+  check: admin_timeout
+  reference: CIS 2.4.4
+  remediation: "Réduire le délai d'inactivité administrateur à 15 minutes maximum (set admintimeout 15 ou moins)."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-009
+  title: Politiques accept sans journalisation
+  severity: medium
+  check: policies_logged
+  reference: CIS 3.4
+  remediation: "Activer la journalisation sur la politique accept : set logtraffic all."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
+
+- id: FA-010
+  title: Politiques désactivées ou sans nom
+  severity: low
+  check: policies_named_enabled
+  reference: CIS 3.1
+  remediation: "Donner un nom à la politique et l'activer, ou la supprimer si elle ne sert plus."
+  verified_on: ['7.4']
+  to_verify: ['8.0']
