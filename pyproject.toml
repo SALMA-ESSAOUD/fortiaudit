@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fortiaudit"
-version = "0.4.0"
+version = "0.5.0"
 description = "Read-only FortiGate backup, compliance audit and documentation"
 readme = "README.md"
 license = { text = "MIT" }

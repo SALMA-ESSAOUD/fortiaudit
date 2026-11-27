@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path
 
 from fortiaudit.audit import load_rules, run, score
+from fortiaudit.parser import read_header
+from fortiaudit.report import render
 from fortiaudit.backup import cmd_backup
 from fortiaudit.parser import parse
 
@@ -141,6 +143,68 @@ def cmd_trend(args):
     return 0
 
 
+def cmd_report(args):
+    """Génère un rapport d'audit (semaine 6).
+
+    `fortiaudit report <fichier.conf>` audite la configuration
+    puis produit le rapport dans le format demandé : Markdown
+    (défaut), HTML, CSV ou JSON. L'option --severity ne filtre
+    que les règles listées dans le rapport : le score affiché
+    reste le score global. Avec --output, le rapport est écrit
+    dans un fichier ; sans --output, il est affiché. En cas
+    d'erreur (fichier introuvable, fichier mal formé, règles
+    introuvables), le message est clair et le code de retour
+    est 1.
+    """
+    try:
+        with open(args.config, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        print(f"Erreur : fichier introuvable : {args.config}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"Erreur : le fichier n'est pas du texte UTF-8 : {args.config}")
+        return 1
+    try:
+        cfg = parse(text)
+    except ValueError as e:
+        print(f"Erreur : {args.config} : {e}")
+        return 1
+    try:
+        rules = load_rules(args.rules)
+    except FileNotFoundError as e:
+        print(f"Erreur : {e}")
+        return 1
+    except ValueError as e:
+        print(f"Erreur : {e}")
+        return 1
+    results = run(cfg, rules, profile=args.profile)
+    s = score(results)
+    header = read_header(text)
+    try:
+        rapport = render(results, s, header, format=args.format,
+                         severity=args.severity)
+    except ValueError as e:
+        print(f"Erreur : {e}")
+        return 1
+    if args.output:
+        try:
+            Path(args.output).write_text(rapport, encoding="utf-8")
+        except OSError as e:
+            print(f"Erreur : impossible d'écrire {args.output} : {e}")
+            return 1
+        print(f"Rapport écrit dans {args.output} "
+              f"(score : {_score_texte(s)})")
+    else:
+        print(rapport, end="")
+    return 0
+
+
+def _score_texte(s):
+    """« 92.3 % » ou « non calculable », pour le message de sortie."""
+    return f"{s} %" if s is not None else "non calculable"
+
+
 def cmd_doc(args):
     """Génère la documentation (semaine 7)."""
     print("doc : pas encore implémenté (semaine 7).")
@@ -181,6 +245,23 @@ def main(argv=None):
 
     p_trend = sub.add_parser("trend", help="Afficher l'historique des scores.")
     p_trend.set_defaults(func=cmd_trend)
+
+    p_report = sub.add_parser("report", help="Générer un rapport d'audit.")
+    p_report.add_argument("config", help="Fichier .conf à auditer.")
+    p_report.add_argument("--format", default="md",
+                          choices=["md", "html", "csv", "json"],
+                          help="Format du rapport (défaut : md).")
+    p_report.add_argument("--severity", default=None,
+                          choices=["critical", "high", "medium", "low"],
+                          help="Ne lister que les règles de cette gravité "
+                               "(le score reste le score global).")
+    p_report.add_argument("--output", default=None,
+                          help="Fichier de sortie (sinon, affiché).")
+    p_report.add_argument("--profile", default=None,
+                          help="Profil : 'trial' classe en NA les règles trial_na.")
+    p_report.add_argument("--rules", default="rules/fortiaudit.yml",
+                          help="Fichier YAML des règles (défaut : rules/fortiaudit.yml).")
+    p_report.set_defaults(func=cmd_report)
 
     p_doc = sub.add_parser("doc", help="Générer la documentation.")
     p_doc.add_argument("config", help="Fichier .conf à documenter.")

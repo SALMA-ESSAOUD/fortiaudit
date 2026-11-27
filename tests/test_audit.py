@@ -340,20 +340,566 @@ def test_fa010_echoue():
     assert CHECKS["policies_named_enabled"](cfg2) == ("FAIL", ["1"])
 
 
+# ---------------------------------------------------------------- FA-011
+
+def test_fa011_passe():
+    cfg = _cfg(
+        "config system global\n"
+        "    set admin-https-redirect enable\n"
+        "end\n"
+    )
+    assert CHECKS["http_https_redirect"](cfg) == ("PASS", [])
+
+
+def test_fa011_echoue():
+    cfg = _cfg(
+        "config system global\n"
+        "    set admin-https-redirect disable\n"
+        "end\n"
+    )
+    assert CHECKS["http_https_redirect"](cfg) == ("FAIL", [])
+    # Valeur absente : on ne devine pas, c'est à vérifier à la main.
+    assert CHECKS["http_https_redirect"](_cfg("")) == (
+        "MANUAL", ["valeur absente : utilise show full-configuration"])
+
+
+# ---------------------------------------------------------------- FA-012
+
+def test_fa012_passe():
+    cfg = _cfg(
+        "config system global\n"
+        "    set pre-login-banner enable\n"
+        "end\n"
+    )
+    assert CHECKS["login_banner"](cfg) == ("PASS", [])
+
+
+def test_fa012_echoue():
+    cfg = _cfg(
+        "config system global\n"
+        "    set pre-login-banner disable\n"
+        "end\n"
+    )
+    assert CHECKS["login_banner"](cfg) == ("FAIL", [])
+    assert CHECKS["login_banner"](_cfg("")) == (
+        "MANUAL", ["valeur absente : utilise show full-configuration"])
+
+
+# ---------------------------------------------------------------- FA-013
+
+def test_fa013_passe():
+    cfg = _cfg(
+        "config system global\n"
+        "    set admin-lockout-threshold 3\n"
+        "    set admin-lockout-duration 900\n"
+        "end\n"
+    )
+    assert CHECKS["admin_lockout"](cfg) == ("PASS", [])
+
+
+def test_fa013_echoue():
+    cfg = _cfg(
+        "config system global\n"
+        "    set admin-lockout-threshold 10\n"
+        "    set admin-lockout-duration 60\n"
+        "end\n"
+    )
+    statut, problemes = CHECKS["admin_lockout"](cfg)
+    assert statut == "FAIL"
+    # Seul le seuil est en cause : 60 secondes, c'est dans la limite.
+    assert problemes == ["seuil : 10 (attendu : 3 ou moins)"]
+    # Une durée trop longue échoue aussi.
+    cfg2 = _cfg(
+        "config system global\n"
+        "    set admin-lockout-threshold 3\n"
+        "    set admin-lockout-duration 3600\n"
+        "end\n"
+    )
+    assert CHECKS["admin_lockout"](cfg2) == (
+        "FAIL", ["durée : 3600 (attendu : 900 ou moins)"])
+    # Valeur absente : on ne devine pas.
+    assert CHECKS["admin_lockout"](_cfg(""))[0] == "MANUAL"
+
+
+# ---------------------------------------------------------------- FA-014
+
+def test_fa014_passe():
+    cfg = _cfg(
+        "config system global\n"
+        "    set admin-https-ssl-versions tlsv1-3\n"
+        "end\n"
+    )
+    assert CHECKS["min_tls_version"](cfg) == ("PASS", [])
+
+
+def test_fa014_echoue():
+    cfg = _cfg(
+        "config system global\n"
+        "    set admin-https-ssl-versions tlsv1-1 tlsv1-2 tlsv1-3\n"
+        "end\n"
+    )
+    assert CHECKS["min_tls_version"](cfg) == (
+        "FAIL", ["tlsv1-1", "tlsv1-2", "tlsv1-3"])
+    # Paramètre absent : MANUAL, on décidera sur le vrai export.
+    assert CHECKS["min_tls_version"](_cfg("")) == (
+        "MANUAL", ["valeur absente : utilise show full-configuration"])
+
+
+# ---------------------------------------------------------------- FA-015
+
+def test_fa015_passe():
+    cfg = _cfg(
+        "config system global\n"
+        "    set strong-crypto enable\n"
+        "end\n"
+    )
+    assert CHECKS["strong_crypto"](cfg) == ("PASS", [])
+
+
+def test_fa015_echoue():
+    cfg = _cfg(
+        "config system global\n"
+        "    set strong-crypto disable\n"
+        "end\n"
+    )
+    assert CHECKS["strong_crypto"](cfg) == ("FAIL", [])
+    assert CHECKS["strong_crypto"](_cfg("")) == (
+        "MANUAL", ["valeur absente : utilise show full-configuration"])
+
+
+# ---------------------------------------------------------------- FA-016
+
+def test_fa016_passe():
+    cfg = _cfg(
+        "config system snmp user\n"
+        '    edit "snmp_exemple"\n'
+        "        set security-level auth-priv\n"
+        "        set auth-proto sha256\n"
+        "        set priv-proto aes256\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["snmpv3_auth_priv"](cfg) == ("PASS", [])
+
+
+def test_fa016_echoue():
+    # Aucun utilisateur SNMPv3 du tout.
+    assert CHECKS["snmpv3_auth_priv"](_cfg("")) == (
+        "FAIL", ["aucun utilisateur SNMPv3"])
+    # Un utilisateur en auth-priv mais avec MD5 et DES : trop faible.
+    cfg = _cfg(
+        "config system snmp user\n"
+        '    edit "faible"\n'
+        "        set security-level auth-priv\n"
+        "        set auth-proto md5\n"
+        "        set priv-proto des\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["snmpv3_auth_priv"](cfg) == ("FAIL", ["faible"])
+    # Un utilisateur sans authentification ni chiffrement.
+    cfg2 = _cfg(
+        "config system snmp user\n"
+        '    edit "ouvert"\n'
+        "        set security-level no-auth-no-priv\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["snmpv3_auth_priv"](cfg2) == ("FAIL", ["ouvert"])
+
+
+# ---------------------------------------------------------------- FA-017
+
+def _deux_politiques_differentes():
+    return _cfg(
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name LAN-to-WAN\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service HTTPS DNS\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "    edit 2\n"
+        "        set name LAN-to-WAN-PING\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service PING\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "end\n"
+    )
+
+
+def test_fa017_passe():
+    # Deux politiques différentes (services différents) : pas de doublon.
+    assert CHECKS["duplicate_policies"](_deux_politiques_differentes()) == (
+        "PASS", [])
+
+
+def test_fa017_echoue():
+    cfg = _cfg(
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name PREMIERE\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service PING\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "    edit 2\n"
+        "        set name COPIE\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service PING\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "end\n"
+    )
+    # Les deux politiques sont identiques (le nom ne compte pas).
+    assert CHECKS["duplicate_policies"](cfg) == ("FAIL", ["1", "2"])
+
+
+# ---------------------------------------------------------------- FA-018
+
+def test_fa018_passe():
+    # La politique 1 (HTTPS DNS) ne couvre pas la politique 2 (PING).
+    assert CHECKS["shadowed_policies"](_deux_politiques_differentes()) == (
+        "PASS", [])
+
+
+def test_fa018_echoue():
+    cfg = _cfg(
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name TOUT\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr all\n"
+        "        set dstaddr all\n"
+        "        set service ALL\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "    edit 2\n"
+        "        set name PING-SEUL\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service PING\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "end\n"
+    )
+    # La politique 2 n'est jamais atteinte : la 1 couvre tout son trafic.
+    assert CHECKS["shadowed_policies"](cfg) == ("FAIL", ["2"])
+    # Une politique désactivée n'est pas comptée comme masquée.
+    cfg2 = _cfg(
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name TOUT\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr all\n"
+        "        set dstaddr all\n"
+        "        set service ALL\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "    next\n"
+        "    edit 2\n"
+        "        set name ETEINTE\n"
+        "        set srcintf port1\n"
+        "        set dstintf port2\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service PING\n"
+        "        set action accept\n"
+        "        set schedule always\n"
+        "        set status disable\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["shadowed_policies"](cfg2) == ("PASS", [])
+
+
+# ---------------------------------------------------------------- FA-019
+
+def test_fa019_passe():
+    cfg = _cfg(
+        "config firewall address\n"
+        "    edit LAN-net\n"
+        "        set subnet 192.168.122.0 255.255.255.0\n"
+        "    next\n"
+        "end\n"
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name LAN-to-WAN\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service HTTPS\n"
+        "        set action accept\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["unused_address_objects"](cfg) == ("PASS", [])
+
+
+def test_fa019_echoue():
+    cfg = _cfg(
+        "config firewall address\n"
+        "    edit LAN-net\n"
+        "        set subnet 192.168.122.0 255.255.255.0\n"
+        "    next\n"
+        "    edit UNUSED-net\n"
+        "        set subnet 10.99.99.0 255.255.255.0\n"
+        "    next\n"
+        "end\n"
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name LAN-to-WAN\n"
+        "        set srcaddr LAN-net\n"
+        "        set dstaddr all\n"
+        "        set service HTTPS\n"
+        "        set action accept\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["unused_address_objects"](cfg) == ("FAIL", ["UNUSED-net"])
+    # Un objet membre d'un groupe utilisé compte comme utilisé.
+    cfg2 = _cfg(
+        "config firewall address\n"
+        "    edit SERVEUR\n"
+        "        set subnet 192.168.122.10 255.255.255.255\n"
+        "    next\n"
+        "end\n"
+        "config firewall addrgrp\n"
+        "    edit SERVEURS\n"
+        "        set member SERVEUR\n"
+        "    next\n"
+        "end\n"
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name VERS-SERVEURS\n"
+        "        set srcaddr all\n"
+        "        set dstaddr SERVEURS\n"
+        "        set service HTTPS\n"
+        "        set action accept\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["unused_address_objects"](cfg2) == ("PASS", [])
+
+
+# ---------------------------------------------------------------- FA-020
+
+def test_fa020_passe():
+    cfg = _cfg(
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name LAN-to-WAN\n"
+        "        set action accept\n"
+        "        set ips-sensor default\n"
+        "    next\n"
+        "    edit 2\n"
+        "        set name REFUSEE\n"
+        "        set action deny\n"
+        "    next\n"
+        "end\n"
+    )
+    # La politique 2 est en deny sans profil : elle n'est pas vérifiée.
+    assert CHECKS["accept_policies_with_security_profiles"](cfg) == (
+        "PASS", [])
+
+
+def test_fa020_echoue():
+    cfg = _cfg(
+        "config firewall policy\n"
+        "    edit 1\n"
+        "        set name LAN-to-WAN\n"
+        "        set action accept\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["accept_policies_with_security_profiles"](cfg) == (
+        "FAIL", ["1"])
+
+
+# ---------------------------------------------------------------- FA-021
+
+def test_fa021_passe():
+    cfg = _cfg(
+        "config log setting\n"
+        "    set fwpolicy-implicit-log enable\n"
+        "end\n"
+    )
+    assert CHECKS["implicit_deny_logged"](cfg) == ("PASS", [])
+
+
+def test_fa021_echoue():
+    cfg = _cfg(
+        "config log setting\n"
+        "    set fwpolicy-implicit-log disable\n"
+        "end\n"
+    )
+    assert CHECKS["implicit_deny_logged"](cfg) == ("FAIL", [])
+    assert CHECKS["implicit_deny_logged"](_cfg("")) == (
+        "MANUAL", ["valeur absente : utilise show full-configuration"])
+
+
+# ---------------------------------------------------------------- FA-022
+
+def test_fa022_passe():
+    cfg = _cfg(
+        "config system interface\n"
+        "    edit port2\n"
+        "        set mode dhcp\n"
+        "        set role wan\n"
+        "    next\n"
+        "end\n"
+    )
+    # Le WAN n'a aucun accès d'administration.
+    assert CHECKS["no_admin_from_wan"](cfg) == ("PASS", [])
+
+
+def test_fa022_echoue():
+    cfg = _cfg(
+        "config system interface\n"
+        "    edit port1\n"
+        "        set allowaccess ping https ssh\n"
+        "        set role lan\n"
+        "    next\n"
+        "    edit port2\n"
+        "        set allowaccess ping https\n"
+        "        set role wan\n"
+        "    next\n"
+        "end\n"
+    )
+    # Seule l'interface WAN compte : port1 (LAN) n'est pas en cause.
+    assert CHECKS["no_admin_from_wan"](cfg) == ("FAIL", ["port2"])
+    # Sans interface avec le rôle wan, on ne peut pas identifier le WAN.
+    assert CHECKS["no_admin_from_wan"](_cfg("")) == (
+        "MANUAL", ["aucune interface avec le rôle wan"])
+
+
+# ---------------------------------------------------------------- FA-023
+
+def test_fa023_passe():
+    cfg = _cfg(
+        "config system dns\n"
+        "    set primary 8.8.8.8\n"
+        "    set secondary 8.8.4.4\n"
+        "end\n"
+    )
+    assert CHECKS["dns_configured"](cfg) == ("PASS", [])
+
+
+def test_fa023_echoue():
+    # Section présente mais sans serveur primaire.
+    cfg = _cfg(
+        "config system dns\n"
+        "end\n"
+    )
+    assert CHECKS["dns_configured"](cfg) == (
+        "FAIL", ["aucun serveur DNS primaire configuré"])
+    # Section absente : on ne sait pas si l'appareil s'appuie sur
+    # le DNS FortiGuard par défaut, donc MANUAL.
+    assert CHECKS["dns_configured"](_cfg("")) == (
+        "MANUAL", ["section system dns absente"])
+
+
+# ---------------------------------------------------------------- FA-024
+
+def test_fa024_passe():
+    cfg = _cfg(
+        "config system autoupdate schedule\n"
+        "    set status enable\n"
+        "    set frequency automatic\n"
+        "end\n"
+    )
+    assert CHECKS["autoupdate_scheduled"](cfg) == ("PASS", [])
+
+
+def test_fa024_echoue():
+    cfg = _cfg(
+        "config system autoupdate schedule\n"
+        "    set status disable\n"
+        "    set frequency daily\n"
+        "end\n"
+    )
+    statut, problemes = CHECKS["autoupdate_scheduled"](cfg)
+    assert statut == "FAIL"
+    assert len(problemes) == 2
+    # Section absente : on ne devine pas.
+    assert CHECKS["autoupdate_scheduled"](_cfg("")) == (
+        "MANUAL", ["section system autoupdate schedule absente"])
+
+
+# ---------------------------------------------------------------- FA-025
+
+def test_fa025_passe():
+    cfg = _cfg(
+        "config system admin\n"
+        "    edit admin\n"
+        "        set accprofile super_admin\n"
+        "    next\n"
+        "    edit secours\n"
+        "        set accprofile super_admin\n"
+        "    next\n"
+        "    edit lecture\n"
+        "        set accprofile prof_readonly\n"
+        "    next\n"
+        "end\n"
+    )
+    # 2 super_admin (le maximum) et un compte en lecture seule.
+    assert CHECKS["limited_super_admin"](cfg) == ("PASS", [])
+
+
+def test_fa025_echoue():
+    cfg = _cfg(
+        "config system admin\n"
+        "    edit admin\n"
+        "        set accprofile super_admin\n"
+        "    next\n"
+        "    edit admin2\n"
+        "        set accprofile super_admin\n"
+        "    next\n"
+        "    edit admin3\n"
+        "        set accprofile super_admin\n"
+        "    next\n"
+        "end\n"
+    )
+    assert CHECKS["limited_super_admin"](cfg) == (
+        "FAIL", ["admin", "admin2", "admin3"])
+
+
 # ------------------------------------------------- fixtures et score global
 
 def test_good_conf_score_100():
     rules = load_rules(str(RULES))
-    assert len(rules) == 10
+    assert len(rules) == 25
     results = run(_fixture("good.conf"), rules)
-    assert [r.status for r in results] == ["PASS"] * 10
+    assert [r.status for r in results] == ["PASS"] * 25
     assert score(results) == 100.0
 
 
 def test_bad_conf_score_0():
     rules = load_rules(str(RULES))
     results = run(_fixture("bad.conf"), rules)
-    assert [r.status for r in results] == ["FAIL"] * 10
+    assert [r.status for r in results] == ["FAIL"] * 25
     assert score(results) == 0.0
 
 
@@ -402,6 +948,23 @@ def test_profil_trial():
     assert results[1].status == "PASS"
 
 
+def test_profil_trial_trois_regles():
+    # Les trois règles trial_na deviennent NA sous le profil trial,
+    # les autres gardent leur statut (tout échoue sur bad.conf).
+    rules = load_rules(str(RULES))
+    results = run(_fixture("bad.conf"), rules, profile="trial")
+    par_id = {r.rule_id: r.status for r in results}
+    assert par_id["FA-015"] == "NA"
+    assert par_id["FA-020"] == "NA"
+    assert par_id["FA-024"] == "NA"
+    assert sum(1 for s in par_id.values() if s == "NA") == 3
+    assert sum(1 for s in par_id.values() if s == "FAIL") == 22
+    assert score(results) == 0.0
+    # Sur good.conf, les 3 NA sont exclues : le score reste 100 %.
+    results = run(_fixture("good.conf"), rules, profile="trial")
+    assert score(results) == 100.0
+
+
 def test_load_rules_fichier_manquant():
     with pytest.raises(FileNotFoundError):
         load_rules("ce-fichier-n-existe-pas.yml")
@@ -428,14 +991,14 @@ def test_cli_audit_good_conf(tmp_path, monkeypatch, capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "Score de conformité : 100.0 %" in out
-    assert out.count("PASS") == 10
+    assert out.count("PASS") == 25
     historique = json.loads(
         (tmp_path / ".fortiaudit" / "scores.json").read_text(encoding="utf-8"))
     assert len(historique) == 1
     assert historique[0]["fichier"] == "good.conf"
     assert historique[0]["score"] == 100.0
-    assert historique[0]["reussies"] == 10
-    assert historique[0]["total"] == 10
+    assert historique[0]["reussies"] == 25
+    assert historique[0]["total"] == 25
     assert historique[0]["regles_en_echec"] == []
 
 
@@ -454,7 +1017,7 @@ def test_cli_audit_bad_conf_et_trend(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "bad.conf" in out
     assert "0.0 %" in out
-    assert "(0/10)" in out
+    assert "(0/25)" in out
 
 
 def test_cli_audit_fichier_manquant(capsys):
