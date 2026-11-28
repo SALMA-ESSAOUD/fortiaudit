@@ -1,0 +1,11 @@
+## 2. Interfaces et adressage
+
+{% if interfaces %}
+| Interface | Adresse IP | Masque | Rôle | Mode | Accès d'administration |
+|---|---|---|---|---|---|
+{% for i in interfaces %}
+| {{ i.nom | cell }} | {{ i.ip | cell }} | {{ i.masque | cell }} | {{ i.role | cell }} | {{ i.mode | cell }} | {{ i.allowaccess | cell }} |
+{% endfor %}
+{% else %}
+Aucune interface déclarée.
+{% endif %}

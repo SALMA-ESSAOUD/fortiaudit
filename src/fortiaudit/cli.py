@@ -206,9 +206,47 @@ def _score_texte(s):
 
 
 def cmd_doc(args):
-    """Génère la documentation (semaine 7)."""
-    print("doc : pas encore implémenté (semaine 7).")
-    return 1
+    """Génère la documentation (semaine 7).
+
+    `fortiaudit doc <fichier.conf> --out docs/` audite la
+    configuration puis écrit la documentation dans le dossier :
+    doc.md et doc.html. En cas d'erreur (fichier introuvable,
+    fichier mal formé, règles introuvables, dossier inscriptible),
+    le message est clair et le code de retour est 1.
+    """
+    try:
+        with open(args.config, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        print(f"Erreur : fichier introuvable : {args.config}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"Erreur : le fichier n'est pas du texte UTF-8 : {args.config}")
+        return 1
+    try:
+        cfg = parse(text)
+    except ValueError as e:
+        print(f"Erreur : {args.config} : {e}")
+        return 1
+    try:
+        rules = load_rules(args.rules)
+    except FileNotFoundError as e:
+        print(f"Erreur : {e}")
+        return 1
+    except ValueError as e:
+        print(f"Erreur : {e}")
+        return 1
+    results = run(cfg, rules, profile=args.profile)
+    s = score(results)
+    try:
+        from fortiaudit.doc import write_doc
+        md, html = write_doc(cfg, text, results, s, args.out)
+    except OSError as e:
+        print(f"Erreur : impossible d'écrire dans {args.out} : {e}")
+        return 1
+    print(f"Documentation écrite dans {args.out} : {md.name} et "
+          f"{html.name} (score : {_score_texte(s)})")
+    return 0
 
 
 def cmd_explain(args):
@@ -265,6 +303,12 @@ def main(argv=None):
 
     p_doc = sub.add_parser("doc", help="Générer la documentation.")
     p_doc.add_argument("config", help="Fichier .conf à documenter.")
+    p_doc.add_argument("--out", default="docs",
+                       help="Dossier de sortie (défaut : docs).")
+    p_doc.add_argument("--profile", default=None,
+                       help="Profil : 'trial' classe en NA les règles trial_na.")
+    p_doc.add_argument("--rules", default="rules/fortiaudit.yml",
+                       help="Fichier YAML des règles (défaut : rules/fortiaudit.yml).")
     p_doc.set_defaults(func=cmd_doc)
 
     p_explain = sub.add_parser("explain", help="Expliquer un résultat (IA).")

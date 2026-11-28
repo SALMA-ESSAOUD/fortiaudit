@@ -1,0 +1,35 @@
+## 8. Résultats de l'audit
+
+{% if audit %}
+{% if audit.score is not none %}
+**Score de conformité : {{ audit.score }} %** ({{ audit.reussies }} réussies sur {{ audit.scorees }} scorées)
+{% else %}
+**Score de conformité : non calculable (aucune règle scorée)**
+{% endif %}
+
+| Règle | Titre | Gravité | Statut | Éléments |
+|---|---|---|---|---|
+{% for r in audit.resultats %}
+| {{ r.rule_id | cell }} | {{ r.titre | cell }} | {{ r.gravite | cell }} | {{ r.statut | cell }} | {{ r.elements | cell }} |
+{% endfor %}
+
+{% if audit.echecs %}
+### À corriger
+
+{% for e in audit.echecs %}
+- [{{ e.gravite }}] {{ e.rule_id }} : {{ e.titre }} ({{ e.elements }})
+  → {{ e.remediation }}
+{% endfor %}
+{% endif %}
+
+### Périmètre audité
+
+L'audit a couvert {{ perimetre.politiques | length }} {{ perimetre.politiques | length | pluriel('politique', 'politiques') }} ({{ perimetre.politiques | join(", ") }}), {{ perimetre.interfaces | length }} {{ perimetre.interfaces | length | pluriel('interface', 'interfaces') }} ({{ perimetre.interfaces | join(", ") }}) et {{ perimetre.objets | length }} {{ perimetre.objets | length | pluriel('objet', 'objets') }} ({{ perimetre.objets | join(", ") }}).
+{% if perimetre.non_couvert_na or perimetre.non_couvert_manual %}
+Non couvert : {% if perimetre.non_couvert_na %}règles non applicables ({{ perimetre.non_couvert_na | join(", ") }}){% endif %}{% if perimetre.non_couvert_na and perimetre.non_couvert_manual %} ; {% endif %}{% if perimetre.non_couvert_manual %}règles à vérifier à la main ({{ perimetre.non_couvert_manual | join(", ") }}){% endif %}.
+{% else %}
+Toutes les règles ont été couvertes.
+{% endif %}
+{% else %}
+Audit non réalisé pour cette documentation.
+{% endif %}

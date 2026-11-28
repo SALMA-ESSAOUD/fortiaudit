@@ -1,0 +1,20 @@
+# Documentation technique — {{ nom }}
+
+**Équipement :** {{ nom }} — FortiOS {{ version }} (build {{ build }}, {{ modele }})
+**Générée le :** {{ date }} par FortiAudit {{ version_outil }} (lecture seule)
+
+{% include "md/overview.md.j2" %}
+
+{% include "md/interfaces.md.j2" %}
+
+{% include "md/routes.md.j2" %}
+
+{% include "md/policies.md.j2" %}
+
+{% include "md/objects.md.j2" %}
+
+{% include "md/admin.md.j2" %}
+
+{% include "md/logging.md.j2" %}
+
+{% include "md/audit.md.j2" %}

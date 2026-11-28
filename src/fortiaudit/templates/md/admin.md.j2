@@ -1,0 +1,18 @@
+## 6. Administration
+
+{% if admins %}
+| Compte | Profil | Hôtes de confiance |
+|---|---|---|
+{% for a in admins %}
+| {{ a.nom | cell }} | {{ a.profil | cell }} | {{ a.trusthost1 | cell }} |
+{% endfor %}
+{% else %}
+Aucun compte administrateur déclaré.
+{% endif %}
+
+- **Délai d'inactivité :** {{ global.admintimeout }} minutes.
+- **Redirection HTTP vers HTTPS :** {{ global.redirection }}.
+- **Bannière de pré-connexion :** {{ global.banniere }}.
+- **Verrouillage :** {{ global.verrouillage_seuil }} échecs, {{ global.verrouillage_duree }} secondes.
+- **Versions TLS autorisées :** {{ global.tls }}.
+- **Chiffrement fort :** {{ global.chiffrement_fort }}.

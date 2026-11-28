@@ -2,4 +2,4 @@
 automatique pour un FortiGate. Lecture seule : le programme ne modifie
 jamais le pare-feu."""
 
-__version__ = "0.5.0"
+__version__ = "0.7.0"

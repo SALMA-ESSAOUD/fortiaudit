@@ -1,0 +1,30 @@
+## 7. Journalisation, SNMP et NTP
+
+### Journalisation
+
+- **Serveur Syslog :** {{ journalisation.syslog_serveur }} ({{ journalisation.syslog_statut }}).
+- **Journalisation du refus implicite :** {{ journalisation.refus_implicite }}.
+
+### SNMP
+
+- **Agent SNMP :** {{ snmp.statut }}.
+{% if snmp.utilisateurs %}
+
+| Utilisateur | Niveau de sécurité | Authentification | Chiffrement |
+|---|---|---|---|
+{% for u in snmp.utilisateurs %}
+| {{ u.nom | cell }} | {{ u.niveau | cell }} | {{ u.auth | cell }} | {{ u.priv | cell }} |
+{% endfor %}
+{% endif %}
+{% if snmp.communautes %}
+- **Communautés v1/v2c (à éviter) :** {{ snmp.communautes | join(", ") }}.
+{% endif %}
+
+### NTP
+
+- **Synchronisation NTP :** {{ ntp.actif }}.
+- **Serveurs :** {{ ntp.serveurs }}.
+
+### DNS
+
+- **Primaire :** {{ dns.primaire }} ; **secondaire :** {{ dns.secondaire }}.

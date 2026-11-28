@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8">
+<title>Documentation technique — FGT-DEMO</title>
+<style>
+body { font-family: sans-serif; margin: 2em auto; max-width: 900px;
+       padding: 0 1em; color: #222; }
+h1 { border-bottom: 2px solid #212248; padding-bottom: 0.3em; }
+h2 { border-bottom: 1px solid #ccc; padding-bottom: 0.2em; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+th, td { border: 1px solid #ccc; padding: 0.4em 0.6em; text-align: left; }
+th { background: #212248; color: #fff; }
+tr.FAIL td { background: #fdecea; }
+tr.PASS td { background: #eaf7ea; }
+tr.NA td, tr.MANUAL td { background: #f5f5f5; }
+pre { background: #f5f5f5; padding: 1em; overflow-x: auto; }
+.score { font-size: 1.4em; font-weight: bold; }
+.remediation { color: #555; }
+</style></head>
+<body>
+<h1>Documentation technique — FGT-DEMO</h1>
+<p><strong>Équipement :</strong> FGT-DEMO — FortiOS 8.0.1 (build 0245, FGVMK6)</p>
+<p><strong>Générée le :</strong> 2026-11-28 par FortiAudit 0.7.0 (lecture seule)</p>
+
+<h2>1. Vue d'ensemble</h2>
+<p>Cet équipement est un pare-feu FortiGate (FGVMK6, FortiOS 8.0.1). Il sépare les zones suivantes :</p>
+<ul>
+<li><strong>lan</strong> : port1, port4, port5, port6</li>
+<li><strong>wan</strong> : port2</li>
+<li><strong>dmz</strong> : port3</li>
+</ul>
+<h3>Flux principaux autorisés</h3>
+<table>
+<tr><th>Source</th><th>Destination</th><th>Services</th><th>Exemple</th></tr>
+<tr><td>port1</td><td>port2</td><td>HTTPS, HTTP</td><td>LAN-to-WAN-Web</td></tr>
+<tr><td>port1</td><td>port2</td><td>DNS</td><td>LAN-to-WAN-DNS</td></tr>
+<tr><td>port1</td><td>port2</td><td>NTP</td><td>LAN-to-WAN-NTP</td></tr>
+<tr><td>port1</td><td>port3</td><td>HTTPS</td><td>LAN-to-DMZ-Web</td></tr>
+<tr><td>port1</td><td>port3</td><td>MySQL</td><td>LAN-to-DMZ-DB</td></tr>
+<tr><td>port1</td><td>port3</td><td>SMTP</td><td>LAN-to-DMZ-Mail</td></tr>
+<tr><td>port1</td><td>port3</td><td>DNS</td><td>LAN-to-DMZ-DNS</td></tr>
+<tr><td>port3</td><td>port2</td><td>HTTPS, HTTP</td><td>DMZ-to-WAN-Web</td></tr>
+<tr><td>port3</td><td>port2</td><td>DNS</td><td>DMZ-to-WAN-DNS</td></tr>
+<tr><td>port3</td><td>port2</td><td>NTP</td><td>DMZ-to-WAN-NTP</td></tr>
+<tr><td>port3</td><td>port1</td><td>ALL</td><td>DMZ-to-LAN-Backup</td></tr>
+<tr><td>port4</td><td>port2</td><td>HTTPS, HTTP</td><td>GUEST-to-WAN-Web</td></tr>
+<tr><td>port4</td><td>port2</td><td>DNS</td><td>GUEST-to-WAN-DNS</td></tr>
+<tr><td>port5</td><td>port2</td><td>NTP</td><td>IOT-to-WAN-NTP</td></tr>
+<tr><td>port5</td><td>port2</td><td>DNS</td><td>IOT-to-WAN-DNS</td></tr>
+<tr><td>port6</td><td>port1</td><td>HTTPS, SSH</td><td>MGMT-to-LAN-Admin</td></tr>
+<tr><td>port6</td><td>port3</td><td>HTTPS, SSH</td><td>MGMT-to-DMZ-Admin</td></tr>
+<tr><td>port2</td><td>port1</td><td>ALL</td><td>VPN-to-LAN</td></tr>
+<tr><td>port2</td><td>port3</td><td>HTTPS</td><td>VPN-to-DMZ</td></tr>
+<tr><td>port2</td><td>port3</td><td>SMTP</td><td>WAN-to-DMZ-Mail</td></tr>
+<tr><td>port1</td><td>port2</td><td>PING</td><td>LAN-to-WAN-PING</td></tr>
+<tr><td>port3</td><td>port2</td><td>SMTP</td><td>DMZ-to-WAN-SMTP</td></tr>
+</table>
+<h3>Schéma réseau</h3>
+<pre>flowchart LR
+    FGT((FortiGate))
+    port1[&#34;port1 : lan&lt;br/&gt;192.168.10.1&#34;] --- FGT
+    port2[&#34;port2 : wan&lt;br/&gt;DHCP&#34;] --- FGT
+    port3[&#34;port3 : dmz&lt;br/&gt;10.0.0.1&#34;] --- FGT
+    port4[&#34;port4 : lan&lt;br/&gt;172.16.0.1&#34;] --- FGT
+    port5[&#34;port5 : lan&lt;br/&gt;192.168.50.1&#34;] --- FGT
+    port6[&#34;port6 : lan&lt;br/&gt;192.168.99.1&#34;] --- FGT
+    port1 --&gt;|&#34;LAN-to-WAN-Web : HTTPS, HTTP (accept)&#34;| port2
+    port1 --&gt;|&#34;LAN-to-WAN-DNS : DNS (accept)&#34;| port2
+    port1 --&gt;|&#34;LAN-to-WAN-NTP : NTP (accept)&#34;| port2
+    port1 --&gt;|&#34;LAN-to-DMZ-Web : HTTPS (accept)&#34;| port3
+    port1 --&gt;|&#34;LAN-to-DMZ-DB : MySQL (accept)&#34;| port3
+    port1 --&gt;|&#34;LAN-to-DMZ-Mail : SMTP (accept)&#34;| port3
+    port1 --&gt;|&#34;LAN-to-DMZ-DNS : DNS (accept)&#34;| port3
+    port3 --&gt;|&#34;DMZ-to-WAN-Web : HTTPS, HTTP (accept)&#34;| port2
+    port3 --&gt;|&#34;DMZ-to-WAN-DNS : DNS (accept)&#34;| port2
+    port3 --&gt;|&#34;DMZ-to-WAN-NTP : NTP (accept)&#34;| port2
+    port3 --&gt;|&#34;DMZ-to-LAN-Backup : ALL (accept)&#34;| port1
+    port4 --&gt;|&#34;GUEST-to-WAN-Web : HTTPS, HTTP (accept)&#34;| port2
+    port4 --&gt;|&#34;GUEST-to-WAN-DNS : DNS (accept)&#34;| port2
+    port4 -.-&gt;|&#34;GUEST-to-LAN-Deny : ALL (deny)&#34;| port1
+    port4 -.-&gt;|&#34;GUEST-to-DMZ-Deny : ALL (deny)&#34;| port3
+    port5 --&gt;|&#34;IOT-to-WAN-NTP : NTP (accept)&#34;| port2
+    port5 --&gt;|&#34;IOT-to-WAN-DNS : DNS (accept)&#34;| port2
+    port5 -.-&gt;|&#34;IOT-to-LAN-Deny : ALL (deny)&#34;| port1
+    port5 -.-&gt;|&#34;IOT-to-DMZ-Deny : ALL (deny)&#34;| port3
+    port6 --&gt;|&#34;MGMT-to-LAN-Admin : HTTPS, SSH (accept)&#34;| port1
+    port6 --&gt;|&#34;MGMT-to-DMZ-Admin : HTTPS, SSH (accept)&#34;| port3
+    port6 -.-&gt;|&#34;MGMT-to-WAN-Deny : ALL (deny)&#34;| port2
+    port2 --&gt;|&#34;VPN-to-LAN : ALL (accept)&#34;| port1
+    port2 --&gt;|&#34;VPN-to-DMZ : HTTPS (accept)&#34;| port3
+    port2 --&gt;|&#34;WAN-to-DMZ-Web : HTTPS (accept)&#34;| port3
+    port2 --&gt;|&#34;WAN-to-DMZ-Mail : SMTP (accept)&#34;| port3
+    port2 -.-&gt;|&#34;WAN-to-LAN-Deny : ALL (deny)&#34;| port1
+    port2 -.-&gt;|&#34;WAN-to-DMZ-DB-Deny : ALL (deny)&#34;| port3
+    port1 --&gt;|&#34;LAN-to-WAN-PING : PING (accept)&#34;| port2
+    port3 --&gt;|&#34;DMZ-to-WAN-SMTP : SMTP (accept)&#34;| port2</pre>
+
+<h2>2. Interfaces et adressage</h2>
+<table>
+<tr><th>Interface</th><th>Adresse IP</th><th>Masque</th><th>Rôle</th><th>Mode</th><th>Accès d'administration</th></tr>
+<tr><td>port1</td><td>192.168.10.1</td><td>255.255.255.0</td><td>lan</td><td>—</td><td>ping, https, ssh</td></tr>
+<tr><td>port2</td><td>DHCP</td><td></td><td>wan</td><td>dhcp</td><td>aucun</td></tr>
+<tr><td>port3</td><td>10.0.0.1</td><td>255.255.255.0</td><td>dmz</td><td>—</td><td>ping, https</td></tr>
+<tr><td>port4</td><td>172.16.0.1</td><td>255.255.255.0</td><td>lan</td><td>—</td><td>ping</td></tr>
+<tr><td>port5</td><td>192.168.50.1</td><td>255.255.255.0</td><td>lan</td><td>—</td><td>ping</td></tr>
+<tr><td>port6</td><td>192.168.99.1</td><td>255.255.255.0</td><td>lan</td><td>—</td><td>ping, https, ssh</td></tr>
+</table>
+
+<h2>3. Routage</h2>
+<table>
+<tr><th>ID</th><th>Destination</th><th>Interface</th><th>Passerelle</th></tr>
+<tr><td>1</td><td>0.0.0.0 0.0.0.0</td><td>port2</td><td>203.0.113.1</td></tr>
+<tr><td>2</td><td>192.168.200.0 255.255.255.0</td><td>port1</td><td>192.168.10.254</td></tr>
+</table>
+
+<h2>4. Politiques</h2>
+<table>
+<tr><th>ID</th><th>Nom</th><th>Interfaces</th><th>Source</th><th>Destination</th><th>Service</th><th>Action</th><th>Journalisation</th><th>Profils</th></tr>
+<tr><td>1</td><td>LAN-to-WAN-Web</td><td>port1 → port2</td><td>LAN-net</td><td>all</td><td>HTTPS, HTTP</td><td>accept</td><td>all</td><td>ips-sensor, av-profile</td></tr>
+<tr><td>2</td><td>LAN-to-WAN-DNS</td><td>port1 → port2</td><td>LAN-net</td><td>all</td><td>DNS</td><td>accept</td><td>all</td><td>dnsfilter-profile</td></tr>
+<tr><td>3</td><td>LAN-to-WAN-NTP</td><td>port1 → port2</td><td>LAN-net</td><td>all</td><td>NTP</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>4</td><td>LAN-to-DMZ-Web</td><td>port1 → port3</td><td>LAN-net</td><td>Web-SRV</td><td>HTTPS</td><td>accept</td><td>all</td><td>ips-sensor, webfilter-profile</td></tr>
+<tr><td>5</td><td>LAN-to-DMZ-DB</td><td>port1 → port3</td><td>LAN-net</td><td>DB-SRV</td><td>MySQL</td><td>accept</td><td>all</td><td>ips-sensor</td></tr>
+<tr><td>6</td><td>LAN-to-DMZ-Mail</td><td>port1 → port3</td><td>LAN-net</td><td>Mail-SRV</td><td>SMTP</td><td>accept</td><td>all</td><td>av-profile</td></tr>
+<tr><td>7</td><td>LAN-to-DMZ-DNS</td><td>port1 → port3</td><td>LAN-net</td><td>DNS-SRV</td><td>DNS</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>8</td><td>DMZ-to-WAN-Web</td><td>port3 → port2</td><td>DMZ-net</td><td>all</td><td>HTTPS, HTTP</td><td>accept</td><td>all</td><td>ips-sensor</td></tr>
+<tr><td>9</td><td>DMZ-to-WAN-DNS</td><td>port3 → port2</td><td>DMZ-net</td><td>all</td><td>DNS</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>10</td><td>DMZ-to-WAN-NTP</td><td>port3 → port2</td><td>DMZ-net</td><td>all</td><td>NTP</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>11</td><td>DMZ-to-LAN-Backup</td><td>port3 → port1</td><td>DB-SRV</td><td>Backup-SRV</td><td>ALL</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>12</td><td>GUEST-to-WAN-Web</td><td>port4 → port2</td><td>GUEST-net</td><td>all</td><td>HTTPS, HTTP</td><td>accept</td><td>all</td><td>webfilter-profile</td></tr>
+<tr><td>13</td><td>GUEST-to-WAN-DNS</td><td>port4 → port2</td><td>GUEST-net</td><td>all</td><td>DNS</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>14</td><td>GUEST-to-LAN-Deny</td><td>port4 → port1</td><td>GUEST-net</td><td>LAN-net</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>15</td><td>GUEST-to-DMZ-Deny</td><td>port4 → port3</td><td>GUEST-net</td><td>DMZ-net</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>16</td><td>IOT-to-WAN-NTP</td><td>port5 → port2</td><td>IOT-net</td><td>all</td><td>NTP</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>17</td><td>IOT-to-WAN-DNS</td><td>port5 → port2</td><td>IOT-net</td><td>all</td><td>DNS</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>18</td><td>IOT-to-LAN-Deny</td><td>port5 → port1</td><td>IOT-net</td><td>LAN-net</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>19</td><td>IOT-to-DMZ-Deny</td><td>port5 → port3</td><td>IOT-net</td><td>DMZ-net</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>20</td><td>MGMT-to-LAN-Admin</td><td>port6 → port1</td><td>MGMT-net</td><td>LAN-net</td><td>HTTPS, SSH</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>21</td><td>MGMT-to-DMZ-Admin</td><td>port6 → port3</td><td>MGMT-net</td><td>Serveurs-DMZ</td><td>HTTPS, SSH</td><td>accept</td><td>all</td><td>aucun</td></tr>
+<tr><td>22</td><td>MGMT-to-WAN-Deny</td><td>port6 → port2</td><td>MGMT-net</td><td>all</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>23</td><td>VPN-to-LAN</td><td>port2 → port1</td><td>VPN-Pool</td><td>LAN-net</td><td>ALL</td><td>accept</td><td>all</td><td>ips-sensor</td></tr>
+<tr><td>24</td><td>VPN-to-DMZ</td><td>port2 → port3</td><td>VPN-Pool</td><td>Serveurs-DMZ</td><td>HTTPS</td><td>accept</td><td>all</td><td>ips-sensor</td></tr>
+<tr><td>25</td><td>WAN-to-DMZ-Web</td><td>port2 → port3</td><td>all</td><td>Web-SRV</td><td>HTTPS</td><td>accept</td><td>all</td><td>ips-sensor, av-profile, webfilter-profile</td></tr>
+<tr><td>26</td><td>WAN-to-DMZ-Mail</td><td>port2 → port3</td><td>all</td><td>Mail-SRV</td><td>SMTP</td><td>accept</td><td>all</td><td>av-profile</td></tr>
+<tr><td>27</td><td>WAN-to-LAN-Deny</td><td>port2 → port1</td><td>all</td><td>LAN-net</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>28</td><td>WAN-to-DMZ-DB-Deny</td><td>port2 → port3</td><td>all</td><td>DB-SRV</td><td>ALL</td><td>deny</td><td>all</td><td>aucun</td></tr>
+<tr><td>29</td><td>LAN-to-WAN-PING</td><td>port1 → port2</td><td>LAN-net</td><td>all</td><td>PING</td><td>accept</td><td>disable</td><td>aucun</td></tr>
+<tr><td>30</td><td>DMZ-to-WAN-SMTP</td><td>port3 → port2</td><td>Mail-SRV</td><td>all</td><td>SMTP</td><td>accept</td><td>all</td><td>av-profile</td></tr>
+</table>
+
+<h2>5. Objets</h2>
+<h3>Objets d'adresse</h3>
+<table>
+<tr><th>Nom</th><th>Type</th><th>Valeur</th></tr>
+<tr><td>LAN-net</td><td>sous-réseau</td><td>192.168.10.0 255.255.255.0</td></tr>
+<tr><td>DMZ-net</td><td>sous-réseau</td><td>10.0.0.0 255.255.255.0</td></tr>
+<tr><td>GUEST-net</td><td>sous-réseau</td><td>172.16.0.0 255.255.255.0</td></tr>
+<tr><td>IOT-net</td><td>sous-réseau</td><td>192.168.50.0 255.255.255.0</td></tr>
+<tr><td>MGMT-net</td><td>sous-réseau</td><td>192.168.99.0 255.255.255.0</td></tr>
+<tr><td>Web-SRV</td><td>sous-réseau</td><td>10.0.0.10 255.255.255.255</td></tr>
+<tr><td>DB-SRV</td><td>sous-réseau</td><td>10.0.0.20 255.255.255.255</td></tr>
+<tr><td>Mail-SRV</td><td>sous-réseau</td><td>10.0.0.30 255.255.255.255</td></tr>
+<tr><td>DNS-SRV</td><td>sous-réseau</td><td>10.0.0.53 255.255.255.255</td></tr>
+<tr><td>NTP-SRV</td><td>sous-réseau</td><td>10.0.0.123 255.255.255.255</td></tr>
+<tr><td>VPN-Pool</td><td>sous-réseau</td><td>10.8.0.0 255.255.255.0</td></tr>
+<tr><td>Backup-SRV</td><td>sous-réseau</td><td>192.168.10.50 255.255.255.255</td></tr>
+<tr><td>OLD-Test-net</td><td>sous-réseau</td><td>192.168.77.0 255.255.255.0</td></tr>
+</table>
+<h3>Groupes d'adresses</h3>
+<table>
+<tr><th>Nom</th><th>Membres</th></tr>
+<tr><td>Serveurs-DMZ</td><td>Web-SRV, DB-SRV, Mail-SRV</td></tr>
+</table>
+
+<h2>6. Administration</h2>
+<table>
+<tr><th>Compte</th><th>Profil</th><th>Hôtes de confiance</th></tr>
+<tr><td>admin</td><td>super_admin</td><td>192.168.99.0 255.255.255.0</td></tr>
+<tr><td>secours</td><td>super_admin</td><td>192.168.99.0 255.255.255.0</td></tr>
+<tr><td>lecture</td><td>prof_admin</td><td>192.168.99.0 255.255.255.0</td></tr>
+</table>
+<ul>
+<li><strong>Délai d'inactivité :</strong> 10 minutes.</li>
+<li><strong>Redirection HTTP vers HTTPS :</strong> enable.</li>
+<li><strong>Bannière de pré-connexion :</strong> enable.</li>
+<li><strong>Verrouillage :</strong> 3 échecs, 900 secondes.</li>
+<li><strong>Versions TLS autorisées :</strong> tlsv1-3.</li>
+<li><strong>Chiffrement fort :</strong> enable.</li>
+</ul>
+
+<h2>7. Journalisation, SNMP et NTP</h2>
+<h3>Journalisation</h3>
+<ul>
+<li><strong>Serveur Syslog :</strong> 192.168.10.100 (enable).</li>
+<li><strong>Journalisation du refus implicite :</strong> enable.</li>
+</ul>
+<h3>SNMP</h3>
+<ul>
+<li><strong>Agent SNMP :</strong> enable.</li>
+</ul>
+<table>
+<tr><th>Utilisateur</th><th>Niveau de sécurité</th><th>Authentification</th><th>Chiffrement</th></tr>
+<tr><td>snmp_demo</td><td>auth-priv</td><td>sha256</td><td>aes256</td></tr>
+</table>
+<h3>NTP</h3>
+<ul>
+<li><strong>Synchronisation NTP :</strong> enable.</li>
+<li><strong>Serveurs :</strong> 10.0.0.123.</li>
+</ul>
+<h3>DNS</h3>
+<ul>
+<li><strong>Primaire :</strong> 1.1.1.1 ; <strong>secondaire :</strong> 8.8.8.8.</li>
+</ul>
+
+<h2>8. Résultats de l'audit</h2>
+<p class="score">Score de conformité : 92.2 % (22 réussies sur 25 scorées)</p>
+<table>
+<tr><th>Règle</th><th>Titre</th><th>Gravité</th><th>Statut</th><th>Éléments</th></tr>
+<tr class="PASS"><td>FA-001</td><td>Aucune politique accept avec source, destination et service tous ouverts</td><td>critical</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-002</td><td>Telnet et HTTP non autorisés sur les interfaces</td><td>high</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-003</td><td>Chaque compte admin a des hôtes de confiance</td><td>high</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-004</td><td>Politique de mots de passe activée, longueur minimale de 14 caractères</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-005</td><td>SNMP v1 et v2c absents (préférer v3)</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-006</td><td>NTP activé</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-007</td><td>Journaux envoyés à un serveur distant</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-008</td><td>Délai d&#39;inactivité administrateur raisonnable</td><td>low</td><td>PASS</td><td>—</td></tr>
+<tr class="FAIL"><td>FA-009</td><td>Politiques accept sans journalisation</td><td>medium</td><td>FAIL</td><td>29</td></tr>
+<tr class="PASS"><td>FA-010</td><td>Politiques désactivées ou sans nom</td><td>low</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-011</td><td>Redirection HTTP vers HTTPS pour l&#39;administration</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-012</td><td>Bannière de connexion activée</td><td>low</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-013</td><td>Verrouillage après échecs de connexion</td><td>high</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-014</td><td>Version TLS minimale pour l&#39;administration</td><td>high</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-015</td><td>Chiffrement fort activé</td><td>high</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-016</td><td>SNMPv3 avec authentification et chiffrement</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-017</td><td>Politiques en double</td><td>low</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-018</td><td>Politique masquée par une politique plus large</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="FAIL"><td>FA-019</td><td>Objets d&#39;adresse jamais utilisés</td><td>low</td><td>FAIL</td><td>NTP-SRV, OLD-Test-net</td></tr>
+<tr class="FAIL"><td>FA-020</td><td>Politiques accept avec profils de sécurité</td><td>medium</td><td>FAIL</td><td>3, 7, 9, 10, 11, 13, 16, 17, 20, 21, 29</td></tr>
+<tr class="PASS"><td>FA-021</td><td>Journalisation du refus implicite</td><td>medium</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-022</td><td>Accès d&#39;administration interdit depuis le WAN</td><td>critical</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-023</td><td>Serveurs DNS configurés</td><td>low</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-024</td><td>Mise à jour automatique planifiée</td><td>low</td><td>PASS</td><td>—</td></tr>
+<tr class="PASS"><td>FA-025</td><td>Nombre limité de comptes super_admin</td><td>medium</td><td>PASS</td><td>—</td></tr>
+</table>
+<h3>À corriger</h3>
+<ul>
+<li><strong>[medium] FA-009 : Politiques accept sans journalisation (29)</strong>
+<br><span class="remediation">→ Activer la journalisation sur la politique accept : set logtraffic all.</span></li>
+<li><strong>[low] FA-019 : Objets d&#39;adresse jamais utilisés (NTP-SRV, OLD-Test-net)</strong>
+<br><span class="remediation">→ Supprimer les objets d&#39;adresse inutilisés (vérifier d&#39;abord qu&#39;ils ne servent ni à une VIP ni à une route).</span></li>
+<li><strong>[medium] FA-020 : Politiques accept avec profils de sécurité (3, 7, 9, 10, 11, 13, 16, 17, 20, 21, 29)</strong>
+<br><span class="remediation">→ Appliquer au moins un profil de sécurité (IPS, antivirus, filtrage web, DNS ou contrôle d&#39;applications) à chaque politique accept.</span></li>
+</ul>
+<h3>Périmètre audité</h3>
+<p>L'audit a couvert 30 politiques (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30), 6 interfaces (port1, port2, port3, port4, port5, port6) et 14 objets (LAN-net, DMZ-net, GUEST-net, IOT-net, MGMT-net, Web-SRV, DB-SRV, Mail-SRV, DNS-SRV, NTP-SRV, VPN-Pool, Backup-SRV, OLD-Test-net, Serveurs-DMZ).</p>
+<p>Toutes les règles ont été couvertes.</p>
+</body>
+</html>

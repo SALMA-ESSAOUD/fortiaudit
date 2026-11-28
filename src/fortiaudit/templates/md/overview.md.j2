@@ -1,0 +1,24 @@
+## 1. Vue d'ensemble
+
+Cet équipement est un pare-feu FortiGate ({{ modele }}, FortiOS {{ version }}). Il sépare les zones suivantes :
+{% for zone in zones %}
+- **{{ zone.role }}** : {{ zone.interfaces | join(", ") }}
+{% endfor %}
+
+### Flux principaux autorisés
+
+{% if flux %}
+| Source | Destination | Services | Exemple |
+|---|---|---|---|
+{% for f in flux %}
+| {{ f.source | cell }} | {{ f.destination | cell }} | {{ f.services | cell }} | {{ f.exemple | cell }} |
+{% endfor %}
+{% else %}
+Aucun flux autorisé explicite : tout est refusé par défaut.
+{% endif %}
+
+### Schéma réseau
+
+```mermaid
+{{ diagram }}
+```

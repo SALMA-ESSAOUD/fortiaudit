@@ -32,3 +32,4 @@ __pycache__/
 !tests/fixtures/*.conf
 
 *.egg-info/
+docs/

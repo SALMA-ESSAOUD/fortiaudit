@@ -1,0 +1,11 @@
+## 4. Politiques
+
+{% if politiques %}
+| ID | Nom | Interfaces | Source | Destination | Service | Action | Journalisation | Profils |
+|---|---|---|---|---|---|---|---|---|
+{% for p in politiques %}
+| {{ p.id | cell }} | {{ p.nom | cell }} | {{ p.srcintf | cell }} → {{ p.dstintf | cell }} | {{ p.srcaddr | cell }} | {{ p.dstaddr | cell }} | {{ p.service | cell }} | {{ p.action | cell }} | {{ p.journalisation | cell }} | {{ p.profils | cell }} |
+{% endfor %}
+{% else %}
+Aucune politique déclarée.
+{% endif %}

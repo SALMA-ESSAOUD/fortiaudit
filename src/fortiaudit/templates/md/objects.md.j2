@@ -1,0 +1,25 @@
+## 5. Objets
+
+### Objets d'adresse
+
+{% if objets %}
+| Nom | Type | Valeur |
+|---|---|---|
+{% for o in objets %}
+| {{ o.nom | cell }} | {{ o.type | cell }} | {{ o.valeur | cell }} |
+{% endfor %}
+{% else %}
+Aucun objet d'adresse déclaré.
+{% endif %}
+
+### Groupes d'adresses
+
+{% if groupes %}
+| Nom | Membres |
+|---|---|
+{% for g in groupes %}
+| {{ g.nom | cell }} | {{ g.membres | cell }} |
+{% endfor %}
+{% else %}
+Aucun groupe d'adresses déclaré.
+{% endif %}

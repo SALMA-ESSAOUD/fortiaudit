@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8">
+<title>Documentation technique — {{ nom }}</title>
+<style>
+body { font-family: sans-serif; margin: 2em auto; max-width: 900px;
+       padding: 0 1em; color: #222; }
+h1 { border-bottom: 2px solid #212248; padding-bottom: 0.3em; }
+h2 { border-bottom: 1px solid #ccc; padding-bottom: 0.2em; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+th, td { border: 1px solid #ccc; padding: 0.4em 0.6em; text-align: left; }
+th { background: #212248; color: #fff; }
+tr.FAIL td { background: #fdecea; }
+tr.PASS td { background: #eaf7ea; }
+tr.NA td, tr.MANUAL td { background: #f5f5f5; }
+pre { background: #f5f5f5; padding: 1em; overflow-x: auto; }
+.score { font-size: 1.4em; font-weight: bold; }
+.remediation { color: #555; }
+</style></head>
+<body>
+<h1>Documentation technique — {{ nom }}</h1>
+<p><strong>Équipement :</strong> {{ nom }} — FortiOS {{ version }} (build {{ build }}, {{ modele }})</p>
+<p><strong>Générée le :</strong> {{ date }} par FortiAudit {{ version_outil }} (lecture seule)</p>
+
+<h2>1. Vue d'ensemble</h2>
+<p>Cet équipement est un pare-feu FortiGate ({{ modele }}, FortiOS {{ version }}). Il sépare les zones suivantes :</p>
+<ul>
+{% for zone in zones %}
+<li><strong>{{ zone.role }}</strong> : {{ zone.interfaces | join(", ") }}</li>
+{% endfor %}
+</ul>
+{% if flux %}
+<h3>Flux principaux autorisés</h3>
+<table>
+<tr><th>Source</th><th>Destination</th><th>Services</th><th>Exemple</th></tr>
+{% for f in flux %}
+<tr><td>{{ f.source }}</td><td>{{ f.destination }}</td><td>{{ f.services }}</td><td>{{ f.exemple }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucun flux autorisé explicite : tout est refusé par défaut.</p>
+{% endif %}
+<h3>Schéma réseau</h3>
+<pre>{{ diagram }}</pre>
+
+<h2>2. Interfaces et adressage</h2>
+{% if interfaces %}
+<table>
+<tr><th>Interface</th><th>Adresse IP</th><th>Masque</th><th>Rôle</th><th>Mode</th><th>Accès d'administration</th></tr>
+{% for i in interfaces %}
+<tr><td>{{ i.nom }}</td><td>{{ i.ip }}</td><td>{{ i.masque }}</td><td>{{ i.role }}</td><td>{{ i.mode }}</td><td>{{ i.allowaccess }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucune interface déclarée.</p>
+{% endif %}
+
+<h2>3. Routage</h2>
+{% if routes %}
+<table>
+<tr><th>ID</th><th>Destination</th><th>Interface</th><th>Passerelle</th></tr>
+{% for r in routes %}
+<tr><td>{{ r.id }}</td><td>{{ r.dst }}</td><td>{{ r.device }}</td><td>{{ r.gateway }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucune route statique déclarée.</p>
+{% endif %}
+
+<h2>4. Politiques</h2>
+{% if politiques %}
+<table>
+<tr><th>ID</th><th>Nom</th><th>Interfaces</th><th>Source</th><th>Destination</th><th>Service</th><th>Action</th><th>Journalisation</th><th>Profils</th></tr>
+{% for p in politiques %}
+<tr><td>{{ p.id }}</td><td>{{ p.nom }}</td><td>{{ p.srcintf }} → {{ p.dstintf }}</td><td>{{ p.srcaddr }}</td><td>{{ p.dstaddr }}</td><td>{{ p.service }}</td><td>{{ p.action }}</td><td>{{ p.journalisation }}</td><td>{{ p.profils }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucune politique déclarée.</p>
+{% endif %}
+
+<h2>5. Objets</h2>
+<h3>Objets d'adresse</h3>
+{% if objets %}
+<table>
+<tr><th>Nom</th><th>Type</th><th>Valeur</th></tr>
+{% for o in objets %}
+<tr><td>{{ o.nom }}</td><td>{{ o.type }}</td><td>{{ o.valeur }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucun objet d'adresse déclaré.</p>
+{% endif %}
+<h3>Groupes d'adresses</h3>
+{% if groupes %}
+<table>
+<tr><th>Nom</th><th>Membres</th></tr>
+{% for g in groupes %}
+<tr><td>{{ g.nom }}</td><td>{{ g.membres }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucun groupe d'adresses déclaré.</p>
+{% endif %}
+
+<h2>6. Administration</h2>
+{% if admins %}
+<table>
+<tr><th>Compte</th><th>Profil</th><th>Hôtes de confiance</th></tr>
+{% for a in admins %}
+<tr><td>{{ a.nom }}</td><td>{{ a.profil }}</td><td>{{ a.trusthost1 }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Aucun compte administrateur déclaré.</p>
+{% endif %}
+<ul>
+<li><strong>Délai d'inactivité :</strong> {{ global.admintimeout }} minutes.</li>
+<li><strong>Redirection HTTP vers HTTPS :</strong> {{ global.redirection }}.</li>
+<li><strong>Bannière de pré-connexion :</strong> {{ global.banniere }}.</li>
+<li><strong>Verrouillage :</strong> {{ global.verrouillage_seuil }} échecs, {{ global.verrouillage_duree }} secondes.</li>
+<li><strong>Versions TLS autorisées :</strong> {{ global.tls }}.</li>
+<li><strong>Chiffrement fort :</strong> {{ global.chiffrement_fort }}.</li>
+</ul>
+
+<h2>7. Journalisation, SNMP et NTP</h2>
+<h3>Journalisation</h3>
+<ul>
+<li><strong>Serveur Syslog :</strong> {{ journalisation.syslog_serveur }} ({{ journalisation.syslog_statut }}).</li>
+<li><strong>Journalisation du refus implicite :</strong> {{ journalisation.refus_implicite }}.</li>
+</ul>
+<h3>SNMP</h3>
+<ul>
+<li><strong>Agent SNMP :</strong> {{ snmp.statut }}.</li>
+{% if snmp.communautes %}
+<li><strong>Communautés v1/v2c (à éviter) :</strong> {{ snmp.communautes | join(", ") }}.</li>
+{% endif %}
+</ul>
+{% if snmp.utilisateurs %}
+<table>
+<tr><th>Utilisateur</th><th>Niveau de sécurité</th><th>Authentification</th><th>Chiffrement</th></tr>
+{% for u in snmp.utilisateurs %}
+<tr><td>{{ u.nom }}</td><td>{{ u.niveau }}</td><td>{{ u.auth }}</td><td>{{ u.priv }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+<h3>NTP</h3>
+<ul>
+<li><strong>Synchronisation NTP :</strong> {{ ntp.actif }}.</li>
+<li><strong>Serveurs :</strong> {{ ntp.serveurs }}.</li>
+</ul>
+<h3>DNS</h3>
+<ul>
+<li><strong>Primaire :</strong> {{ dns.primaire }} ; <strong>secondaire :</strong> {{ dns.secondaire }}.</li>
+</ul>
+
+<h2>8. Résultats de l'audit</h2>
+{% if audit %}
+{% if audit.score is not none %}
+<p class="score">Score de conformité : {{ audit.score }} % ({{ audit.reussies }} réussies sur {{ audit.scorees }} scorées)</p>
+{% else %}
+<p class="score">Score de conformité : non calculable (aucune règle scorée)</p>
+{% endif %}
+<table>
+<tr><th>Règle</th><th>Titre</th><th>Gravité</th><th>Statut</th><th>Éléments</th></tr>
+{% for r in audit.resultats %}
+<tr class="{{ r.statut }}"><td>{{ r.rule_id }}</td><td>{{ r.titre }}</td><td>{{ r.gravite }}</td><td>{{ r.statut }}</td><td>{{ r.elements }}</td></tr>
+{% endfor %}
+</table>
+{% if audit.echecs %}
+<h3>À corriger</h3>
+<ul>
+{% for e in audit.echecs %}
+<li><strong>[{{ e.gravite }}] {{ e.rule_id }} : {{ e.titre }} ({{ e.elements }})</strong>
+<br><span class="remediation">→ {{ e.remediation }}</span></li>
+{% endfor %}
+</ul>
+{% endif %}
+<h3>Périmètre audité</h3>
+<p>L'audit a couvert {{ perimetre.politiques | length }} {{ perimetre.politiques | length | pluriel('politique', 'politiques') }} ({{ perimetre.politiques | join(", ") }}), {{ perimetre.interfaces | length }} {{ perimetre.interfaces | length | pluriel('interface', 'interfaces') }} ({{ perimetre.interfaces | join(", ") }}) et {{ perimetre.objets | length }} {{ perimetre.objets | length | pluriel('objet', 'objets') }} ({{ perimetre.objets | join(", ") }}).</p>
+{% if perimetre.non_couvert_na or perimetre.non_couvert_manual %}
+<p>Non couvert : {% if perimetre.non_couvert_na %}règles non applicables ({{ perimetre.non_couvert_na | join(", ") }}){% endif %}{% if perimetre.non_couvert_na and perimetre.non_couvert_manual %} ; {% endif %}{% if perimetre.non_couvert_manual %}règles à vérifier à la main ({{ perimetre.non_couvert_manual | join(", ") }}){% endif %}.</p>
+{% else %}
+<p>Toutes les règles ont été couvertes.</p>
+{% endif %}
+{% else %}
+<p>Audit non réalisé pour cette documentation.</p>
+{% endif %}
+</body>
+</html>

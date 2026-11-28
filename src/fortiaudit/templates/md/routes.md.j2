@@ -1,0 +1,11 @@
+## 3. Routage
+
+{% if routes %}
+| ID | Destination | Interface | Passerelle |
+|---|---|---|---|
+{% for r in routes %}
+| {{ r.id | cell }} | {{ r.dst | cell }} | {{ r.device | cell }} | {{ r.gateway | cell }} |
+{% endfor %}
+{% else %}
+Aucune route statique déclarée.
+{% endif %}
