@@ -250,9 +250,88 @@ def cmd_doc(args):
 
 
 def cmd_explain(args):
-    """Explique un résultat avec l'IA (semaine 8)."""
-    print("explain : pas encore implémenté (semaine 8).")
-    return 1
+    """Explique les constats en échec avec l'IA (semaine 8).
+
+    `fortiaudit explain <fichier.conf>` audite la configuration puis
+    demande au modèle local d'expliquer chaque constat en échec
+    (FAIL). Avec --rule, un seul constat. Le prompt ne contient que
+    l'identifiant de la règle et la valeur trouvée, anonymisés.
+    La réponse JSON est validée avant l'affichage ; une réponse
+    invalide est rejetée. Si le modèle est injoignable, la commande
+    refuse proprement (elle n'invente pas de réponse) et explique
+    comment installer Ollama. Les commandes proposées sont affichées
+    avec « à vérifier dans la documentation » et ne sont jamais
+    exécutées. En cas d'erreur (fichier introuvable, fichier mal
+    formé, règles introuvables), le message est clair et le code de
+    retour est 1.
+    """
+    try:
+        with open(args.config, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        print(f"Erreur : fichier introuvable : {args.config}")
+        return 1
+    except UnicodeDecodeError:
+        print(f"Erreur : le fichier n'est pas du texte UTF-8 : {args.config}")
+        return 1
+    try:
+        cfg = parse(text)
+    except ValueError as e:
+        print(f"Erreur : {args.config} : {e}")
+        return 1
+    try:
+        rules = load_rules(args.rules)
+    except FileNotFoundError as e:
+        print(f"Erreur : {e}")
+        return 1
+    except ValueError as e:
+        print(f"Erreur : {e}")
+        return 1
+    results = run(cfg, rules, profile=args.profile)
+    if args.rule:
+        trouves = [r for r in results if r.rule_id == args.rule]
+        if not trouves:
+            print(f"Erreur : règle inconnue : {args.rule}")
+            return 1
+        result = trouves[0]
+        if result.status != "FAIL":
+            print(f"La règle {result.rule_id} n'est pas en échec "
+                  f"(statut {result.status}) : rien à expliquer.")
+            return 0
+        a_expliquer = [result]
+    else:
+        a_expliquer = [r for r in results if r.status == "FAIL"]
+    if not a_expliquer:
+        print("Aucun constat en échec : rien à expliquer.")
+        return 0
+    from fortiaudit.ai.explain import explain_finding
+    from fortiaudit.ai.llm import LLMError, configuration
+    rejets = 0
+    for result in a_expliquer:
+        print(f"{result.rule_id} — {result.title}")
+        try:
+            explication = explain_finding(result, cfg)
+        except LLMError as e:
+            modele = configuration()["model"]
+            print(f"Erreur : {e}")
+            print("Le modèle d'IA est injoignable. FortiAudit n'invente "
+                  "pas de réponse : installe Ollama, puis tire le modèle :")
+            print("  curl -fsSL https://ollama.com/install.sh | sh")
+            print(f"  ollama pull {modele}")
+            print("  ollama serve   (si le service ne tourne pas encore)")
+            return 1
+        except ValueError as e:
+            print(f"Réponse de l'IA rejetée pour {result.rule_id} : {e}")
+            rejets += 1
+            continue
+        print(f"  Explication : {explication['explication']}")
+        print(f"  Risque : {explication['risque']}")
+        print("  Commandes proposées :")
+        for ligne in explication['correction_cli'].splitlines():
+            print(f"    {ligne}")
+        print("  À vérifier dans la documentation "
+              "(ces commandes ne seront pas exécutées).")
+    return 1 if rejets else 0
 
 
 def main(argv=None):
@@ -311,8 +390,15 @@ def main(argv=None):
                        help="Fichier YAML des règles (défaut : rules/fortiaudit.yml).")
     p_doc.set_defaults(func=cmd_doc)
 
-    p_explain = sub.add_parser("explain", help="Expliquer un résultat (IA).")
-    p_explain.add_argument("finding", help="Identifiant du résultat, ex. FA-002.")
+    p_explain = sub.add_parser("explain", help="Expliquer les constats en échec (IA).")
+    p_explain.add_argument("config", help="Fichier .conf audité.")
+    p_explain.add_argument("--rule", default=None,
+                           help="Une seule règle à expliquer, ex. FA-007 "
+                                "(défaut : tous les constats en échec).")
+    p_explain.add_argument("--profile", default=None,
+                           help="Profil : 'trial' classe en NA les règles trial_na.")
+    p_explain.add_argument("--rules", default="rules/fortiaudit.yml",
+                           help="Fichier YAML des règles (défaut : rules/fortiaudit.yml).")
     p_explain.set_defaults(func=cmd_explain)
 
     args = parser.parse_args(argv)

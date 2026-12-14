@@ -1,7 +1,7 @@
 # Documentation technique — FortiGate
 
 **Équipement :** FortiGate — FortiOS 8.0.1 (build 0245, FGVMK6)
-**Générée le :** 2026-11-28 par FortiAudit 0.7.0 (lecture seule)
+**Générée le :** 2026-11-28 par FortiAudit 1.0.0 (lecture seule)
 
 ## 1. Vue d'ensemble
 

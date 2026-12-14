@@ -1,0 +1,18 @@
+#!/bin/sh
+# Hook pre-commit : refuse le commit si gitleaks détecte un secret.
+#
+# Installation de gitleaks sur Fedora :
+#   sudo dnf install gitleaks
+#
+# Installation du hook :
+#   cp tools/pre-commit .git/hooks/pre-commit
+#   chmod +x .git/hooks/pre-commit
+#
+# Si gitleaks est absent, le hook échoue bruyamment avec la procédure
+# d'installation : il ne passe jamais silencieusement.
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-commit : gitleaks est introuvable." >&2
+    echo "Installe-le avant de commiter : sudo dnf install gitleaks" >&2
+    exit 1
+fi
+gitleaks protect --staged --verbose
