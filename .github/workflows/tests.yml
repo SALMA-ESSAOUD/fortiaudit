@@ -1,0 +1,15 @@
+# Versions vérifiées le 28 nov. 2026 sur GitHub :
+# actions/checkout v7.0.1, actions/setup-python v7.1.0
+# (dernières versions stables à cette date).
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -e . pytest
+      - run: pytest -q
